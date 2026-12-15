@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Web to EPUB – Options</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 560px; margin: 2em auto; padding: 0 1em; color: #111; }
+    h1 { font-size: 20px; }
+    label { display: block; margin: 1em 0 0.2em; font-weight: 600; }
+    label.inline { display: flex; gap: 0.5em; align-items: center; font-weight: 400; margin: 0.6em 0; }
+    input[type=text], input[type=number] { width: 100%; padding: 6px 8px; font: inherit; box-sizing: border-box; }
+    .hint { color: #555; font-size: 12.5px; margin: 0.2em 0 0; }
+    #status { color: #1e7a3c; height: 1.5em; margin-top: 1em; }
+    code { background: #f2f2f2; padding: 0 3px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Web to EPUB</h1>
+
+  <p class="hint">EPUBs are saved directly in Chrome's download folder (normally ~/Downloads).</p>
+
+  <label for="textSize">Text size (%)</label>
+  <input type="number" id="textSize" min="80" max="250" step="5">
+  <p class="hint">Relative to the reader's normal size. 100 = reader default; 140 is the default here.</p>
+
+  <label class="inline"><input type="checkbox" id="includeImages"> Include images</label>
+  <label class="inline"><input type="checkbox" id="grayscale"> Convert images to grayscale</label>
+
+  <label for="maxImageWidth">Maximum image width (px)</label>
+  <input type="number" id="maxImageWidth" min="300" max="4000" step="1">
+  <p class="hint">1404 matches the Supernote A5 X screen; 1920 for the A5 X2 (Manta).</p>
+
+  <label class="inline"><input type="checkbox" id="cover"> Generate a title cover</label>
+  <label class="inline"><input type="checkbox" id="saveAs"> Ask where to save each file</label>
+
+  <p class="hint">Shortcut: <code>Alt+Shift+E</code> (change it at <code>chrome://extensions/shortcuts</code>).
+    Also available from the page's right-click menu.</p>
+  <div id="status"></div>
+
+  <script src="defaults.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

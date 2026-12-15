@@ -1,0 +1,27 @@
+# DigitalOcean App Platform spec for the web-to-epub server.
+# Deploy with ./deploy-do.sh, not doctl directly: the script fills in the GitHub repo and the
+# API token (a secret that must not live in git).
+#
+# Smallest container: apps-s-1vcpu-0.5gb (1 shared vCPU, 512 MiB), $5/month.
+
+name: web-to-epub
+region: sfo
+
+services:
+  - name: api
+    dockerfile_path: server/Dockerfile
+    source_dir: /
+    github:
+      repo: __GITHUB_REPO__
+      branch: main
+      deploy_on_push: true
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    health_check:
+      http_path: /health
+    envs:
+      - key: API_TOKEN
+        scope: RUN_TIME
+        type: SECRET
+        value: __API_TOKEN__
