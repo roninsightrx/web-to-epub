@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-app_id() { doctl apps list --format ID,Spec.Name --no-header | awk '$2=="web-to-epub"{print $1}'; }
+app_id() { doctl apps list --format ID,Spec.Name,DefaultIngress --no-header | awk '$2=="web-to-epub" || $3 ~ /web-to-epub/ {print $1; exit}'; }
 
 case "${1:-}" in
   create)

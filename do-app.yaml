@@ -11,10 +11,9 @@ services:
   - name: api
     dockerfile_path: server/Dockerfile
     source_dir: /
-    github:
-      repo: __GITHUB_REPO__
+    git:
+      repo_clone_url: https://github.com/roninsightrx/web-to-epub.git
       branch: main
-      deploy_on_push: true
     http_port: 8080
     instance_count: 1
     instance_size_slug: apps-s-1vcpu-0.5gb
