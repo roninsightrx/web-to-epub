@@ -38,6 +38,9 @@ const MAX_PAGE = 10 * 1024 * 1024;      // fetched page
 const MAX_IMAGE = 15 * 1024 * 1024;     // fetched image
 const USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 ' +
   '(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// Some sites (Wikimedia, for one) reject browser-looking requests from datacenter IPs but accept
+// an honest, identifiable bot User-Agent. Used as a retry on 403/429.
+const BOT_USER_AGENT = 'web-to-epub/1.0 (+https://github.com/roninsightrx/web-to-epub)';
 
 const DEFAULT_SETTINGS = {
   textSize: 140, includeImages: true, grayscale: false, maxImageWidth: 1404, cover: true
@@ -77,15 +80,20 @@ async function safeFetch(urlString, { accept, maxBytes, timeoutMs = 20000 }) {
   try {
     for (let hop = 0; hop < 6; hop++) {
       await assertPublicUrl(url);
-      const res = await fetch(url, {
+      const get = ua => fetch(url, {
         redirect: 'manual', signal: ctrl.signal,
-        headers: { 'User-Agent': USER_AGENT, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9' }
+        headers: { 'User-Agent': ua, Accept: accept, 'Accept-Language': 'en-US,en;q=0.9' }
       });
+      let res = await get(USER_AGENT);
+      if (res.status === 403 || res.status === 429) {
+        res.body?.cancel().catch(() => {});
+        res = await get(BOT_USER_AGENT);
+      }
       if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
         url = new URL(res.headers.get('location'), url);
         continue;
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url.href}`);
+      if (!res.ok) throw Object.assign(new Error(`Site returned HTTP ${res.status} for ${url.href}`), { upstream: true });
       const len = Number(res.headers.get('content-length') || 0);
       if (len > maxBytes) throw new Error('Response too large');
       const chunks = [];
@@ -289,7 +297,8 @@ async function handleEpub(req, res) {
     console.log(`ok ${source} ${Date.now() - started}ms ${file.length}B img ${stats.imagesOk}/${stats.imagesTotal} ${new URL(url).hostname}`);
   } catch (e) {
     console.warn(`fail ${Date.now() - started}ms ${url}: ${e.message}`);
-    sendJson(res, e.status || 502, { error: e.message });
+    // Not 502/504: App Platform's edge replaces those with its own HTML error page, hiding the message.
+    sendJson(res, e.status || (e.upstream || e.name === 'AbortError' ? 424 : 500), { error: e.message });
   }
 }
 
